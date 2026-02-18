@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}All Government Schemes — BenefitsFinder{% endblock %}
+
+{% block content %}
+<section class="schemes-section">
+    <div class="schemes-page-container">
+        <div class="page-header">
+            <h1>All Government Schemes</h1>
+            <p>Browse {{ schemes|length }} schemes from Central and State governments</p>
+        </div>
+
+        <!-- Filter Bar -->
+        <form method="GET" action="{{ url_for('schemes_list') }}" class="filter-bar">
+            <select name="state" class="form-select filter-select" onchange="this.form.submit()">
+                <option value="">All States</option>
+                <option value="Central" {% if selected_state=='Central' %}selected{% endif %}>Central (All India)
+                </option>
+                {% for state in states %}
+                <option value="{{ state }}" {% if selected_state==state %}selected{% endif %}>{{ state }}</option>
+                {% endfor %}
+            </select>
+            <span class="filter-count">{{ schemes|length }} schemes</span>
+        </form>
+
+        <!-- Schemes Table -->
+        {% if schemes %}
+        <div class="table-wrapper">
+            <table class="schemes-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Scheme Name</th>
+                        <th>State</th>
+                        <th>Deadline</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scheme in schemes %}
+                    <tr class="table-row">
+                        <td class="td-id">{{ loop.index }}</td>
+                        <td class="td-name">
+                            <strong>{{ scheme.name }}</strong>
+                            {% if scheme.description %}
+                            <p class="td-desc">{{ scheme.description[:100] }}{% if scheme.description|length > 100
+                                %}...{% endif %}</p>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="state-badge state-{{ 'central' if scheme.state == 'Central' else 'state' }}">
+                                {{ scheme.state }}
+                            </span>
+                        </td>
+                        <td class="td-deadline">{{ scheme.deadline or '—' }}</td>
+                        <td>
+                            <a href="{{ url_for('scheme_detail', scheme_id=scheme.id) }}" class="btn-table">View</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No schemes found. <a href="{{ url_for('admin') }}">Run the scraper</a> to load data.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

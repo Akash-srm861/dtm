@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — BenefitsFinder{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="admin-container">
+        <div class="page-header">
+            <h1>⚙️ Admin Dashboard</h1>
+            <p>Manage scheme data, run scrapers, and monitor system status</p>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="admin-stats">
+            <div class="admin-stat-card">
+                <span class="admin-stat-icon">📋</span>
+                <span class="admin-stat-value">{{ schemes|length }}</span>
+                <span class="admin-stat-label">Total Schemes</span>
+            </div>
+            <div class="admin-stat-card">
+                <span class="admin-stat-icon">📝</span>
+                <span class="admin-stat-value">{{ logs|length }}</span>
+                <span class="admin-stat-label">Scrape Logs</span>
+            </div>
+            <div class="admin-stat-card">
+                <span class="admin-stat-icon">🤖</span>
+                <span class="admin-stat-value">{{ 'Running' if scheduler_status.running else 'Stopped' }}</span>
+                <span class="admin-stat-label">Scheduler</span>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="admin-actions">
+            <div class="action-card">
+                <h3>🕷️ Run Scraper</h3>
+                <p>Fetch latest schemes from government portals and seed data.</p>
+                <button class="btn-primary" onclick="runAction('/api/scrape', 'scrapeResult')">
+                    Run Scraper
+                </button>
+                <div id="scrapeResult" class="action-result"></div>
+            </div>
+
+            <div class="action-card">
+                <h3>🧠 Run AI Extractor</h3>
+                <p>Extract structured eligibility rules from raw scheme text.</p>
+                <button class="btn-primary" onclick="runAction('/api/extract', 'extractResult')">
+                    Run Extractor
+                </button>
+                <div id="extractResult" class="action-result"></div>
+            </div>
+
+            <div class="action-card">
+                <h3>🔄 Full Update</h3>
+                <p>Run scraper + extractor pipeline (same as daily scheduler).</p>
+                <button class="btn-primary" onclick="runAction('/api/update', 'updateResult')">
+                    Run Full Update
+                </button>
+                <div id="updateResult" class="action-result"></div>
+            </div>
+        </div>
+
+        <!-- Scheduler Status -->
+        <div class="admin-panel">
+            <h3>📅 Scheduler Status</h3>
+            <div class="scheduler-info">
+                <span class="status-dot {{ 'status-green' if scheduler_status.running else 'status-red' }}"></span>
+                <strong>{{ scheduler_status.type }}</strong> —
+                {{ 'Running' if scheduler_status.running else 'Stopped' }}
+            </div>
+            {% if scheduler_status.jobs %}
+            <table class="mini-table">
+                <thead>
+                    <tr>
+                        <th>Job</th>
+                        <th>Next Run</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in scheduler_status.jobs %}
+                    <tr>
+                        <td>{{ job.name }}</td>
+                        <td>{{ job.next_run }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+
+        <!-- Scrape Logs -->
+        <div class="admin-panel">
+            <h3>📜 Recent Scrape Logs</h3>
+            {% if logs %}
+            <table class="mini-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Source</th>
+                        <th>Status</th>
+                        <th>Schemes Found</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log.ran_at }}</td>
+                        <td class="td-url">{{ log.source_url[:40] if log.source_url else '—' }}...</td>
+                        <td>
+                            <span class="status-pill {{ 'pill-success' if log.status == 'success' else 'pill-error' }}">
+                                {{ log.status }}
+                            </span>
+                        </td>
+                        <td>{{ log.schemes_found }}</td>
+                        <td class="td-error">{{ log.error_msg or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-msg">No scrape logs yet. Run the scraper to see logs here.</p>
+            {% endif %}
+        </div>
+
+    </div>
+</section>
+
+<script>
+    async function runAction(endpoint, resultId) {
+        const resultEl = document.getElementById(resultId);
+        resultEl.innerHTML = '<span class="loading">⏳ Running...</span>';
+        resultEl.className = 'action-result loading';
+
+        try {
+            const response = await fetch(endpoint, { method: 'POST' });
+            const data = await response.json();
+            if (data.success) {
+                resultEl.innerHTML = `✅ ${data.message || 'Done!'}`;
+                resultEl.className = 'action-result success';
+            } else {
+                resultEl.innerHTML = `❌ Error: ${data.error}`;
+                resultEl.className = 'action-result error';
+            }
+        } catch (e) {
+            resultEl.innerHTML = `❌ Network error: ${e.message}`;
+            resultEl.className = 'action-result error';
+        }
+    }
+</script>
+{% endblock %}

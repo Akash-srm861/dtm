@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ scheme.name }} — BenefitsFinder{% endblock %}
+
+{% block content %}
+<section class="detail-section">
+    <div class="detail-container">
+        <a href="{{ url_for('schemes_list') }}" class="back-link">← All Schemes</a>
+
+        <div class="detail-card">
+            <div class="detail-header">
+                <h1>{{ scheme.name }}</h1>
+                <span class="state-badge state-{{ 'central' if scheme.state == 'Central' else 'state' }}">
+                    {{ scheme.state }}
+                </span>
+            </div>
+
+            {% if scheme.description %}
+            <div class="detail-section-block">
+                <h3>About This Scheme</h3>
+                <p>{{ scheme.description }}</p>
+            </div>
+            {% endif %}
+
+            {% if scheme.eligibility_text %}
+            <div class="detail-section-block">
+                <h3>Eligibility Criteria</h3>
+                <p>{{ scheme.eligibility_text }}</p>
+            </div>
+            {% endif %}
+
+            <div class="detail-meta">
+                {% if scheme.deadline %}
+                <div class="meta-item">
+                    <span class="meta-icon">⏰</span>
+                    <span><strong>Deadline:</strong> {{ scheme.deadline }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="meta-item">
+                    <span class="meta-icon">📅</span>
+                    <span><strong>Scraped:</strong> {{ scheme.scraped_at }}</span>
+                </div>
+            </div>
+
+            <div class="detail-actions">
+                {% if scheme.source_url and scheme.source_url != 'N/A' and scheme.source_url != '' and not scheme.source_url.startswith('/') %}
+                <button onclick="openSchemeLink('{{ scheme.source_url }}', '{{ scheme.name }}')" class="btn-primary">
+                    Apply on Official Website →
+                </button>
+                {% else %}
+                <button onclick="searchOnMyScheme('{{ scheme.name }}')" class="btn-primary">
+                    Search on MyScheme.gov.in →
+                </button>
+                {% endif %}
+                
+                <a href="{{ url_for('index') }}" class="btn-secondary">Check My Eligibility</a>
+                <a href="{{ url_for('schemes_list') }}" class="btn-secondary">Browse All Schemes</a>
+            </div>
+            
+            <!-- Fallback Search Section -->
+            <div class="info-box">
+                <h4>📌 How to Apply</h4>
+                <p><strong>Option 1:</strong> Visit the official government portal: <a href="https://www.myscheme.gov.in/" target="_blank" rel="noopener">myscheme.gov.in</a></p>
+                <p><strong>Option 2:</strong> Search for "{{ scheme.name }}" on your state's official portal</p>
+                <p><strong>Option 3:</strong> Visit your nearest Common Service Centre (CSC)</p>
+                <p class="text-secondary" style="font-size: 0.9em; margin-top: 12px;">
+                    ⚠️ Always verify eligibility and application process on official government websites.
+                </p>
+            </div>
+            
+            <script>
+                function openSchemeLink(url, schemeName) {
+                    // Validate URL before opening
+                    try {
+                        // Check if it's a valid URL
+                        const urlObj = new URL(url, window.location.origin);
+                        
+                        // If it's a relative URL or invalid, search instead
+                        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                            searchOnMyScheme(schemeName);
+                            return;
+                        }
+                        
+                        // Warn user about external link
+                        if (confirm('You will be redirected to: ' + urlObj.hostname + '\n\nAlways verify you are on an official government website before entering personal information.')) {
+                            // Try to open the link
+                            const newWindow = window.open(url, '_blank', 'noopener,noreferrer');
+                            
+                            // If blocked or failed, offer search alternative
+                            if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+                                if (confirm('Popup blocked or link may be broken. Search for this scheme on MyScheme.gov.in instead?')) {
+                                    searchOnMyScheme(schemeName);
+                                }
+                            } else {
+                                // Check if the opened page is accessible (will fail for 404s due to CORS, but worth trying)
+                                setTimeout(() => {
+                                    try {
+                                        // If user is still here after 3 seconds, offer search as alternative
+                                        if (confirm('Having trouble accessing the link? Search for "' + schemeName + '" on MyScheme.gov.in instead?')) {
+                                            searchOnMyScheme(schemeName);
+                                        }
+                                    } catch (e) {
+                                        // Cross-origin check failed (expected), ignore
+                                    }
+                                }, 3000);
+                            }
+                        }
+                    } catch (e) {
+                        // Invalid URL, fall back to search
+                        alert('Invalid link detected. Searching on MyScheme.gov.in instead.');
+                        searchOnMyScheme(schemeName);
+                    }
+                }
+                
+                function searchOnMyScheme(schemeName) {
+                    // Search on official MyScheme portal
+                    const searchUrl = 'https://www.myscheme.gov.in/';
+                    const newWindow = window.open(searchUrl, '_blank', 'noopener,noreferrer');
+                    
+                    if (!newWindow) {
+                        alert('Please allow popups and visit: ' + searchUrl + '\nThen search for: ' + schemeName);
+                    } else {
+                        // Show instructions
+                        setTimeout(() => {
+                            alert('On MyScheme.gov.in, use the search bar to find: ' + schemeName);
+                        }, 1000);
+                    }
+                }
+            </script>
+        </div>
+    </div>
+</section>
+{% endblock %}

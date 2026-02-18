@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Find Your Government Benefits — BenefitsFinder{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-bg-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="hero-content">
+        <div class="hero-badge">
+            <span class="badge-dot"></span>
+            <span>4,577+ Government Schemes Tracked</span>
+        </div>
+        <h1 class="hero-title">
+            Discover Benefits<br>
+            <span class="gradient-text">You're Missing Out On</span>
+        </h1>
+        <p class="hero-subtitle">
+            Enter your profile below and our AI-powered engine will instantly match you
+            with government schemes you're eligible for — across Central and State programs.
+        </p>
+        <div class="hero-stats">
+            <div class="stat">
+                <span class="stat-number">₹6,000</span>
+                <span class="stat-label">PM Kisan Annual Support</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat">
+                <span class="stat-number">₹5 Lakh</span>
+                <span class="stat-label">Ayushman Bharat Cover</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat">
+                <span class="stat-number">₹10 Lakh</span>
+                <span class="stat-label">MUDRA Loan Limit</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Profile Form Section -->
+<section class="form-section">
+    <div class="form-container">
+        <div class="form-card">
+            <div class="form-header">
+                <h2>Your Profile</h2>
+                <p>Fill in your details to find matching schemes</p>
+            </div>
+
+            <form action="{{ url_for('find_benefits') }}" method="POST" id="profileForm">
+                <div class="form-grid">
+                    <!-- Name -->
+                    <div class="form-group">
+                        <label for="name" class="form-label">
+                            <span class="label-icon">👤</span> Full Name
+                        </label>
+                        <input type="text" id="name" name="name" class="form-input"
+                            placeholder="Enter your name (optional)" autocomplete="name">
+                    </div>
+
+                    <!-- Age -->
+                    <div class="form-group">
+                        <label for="age" class="form-label required">
+                            <span class="label-icon">🎂</span> Age
+                        </label>
+                        <input type="number" id="age" name="age" class="form-input" placeholder="e.g. 28" min="1"
+                            max="120" required>
+                    </div>
+
+                    <!-- Annual Income -->
+                    <div class="form-group">
+                        <label for="income" class="form-label">
+                            <span class="label-icon">💰</span> Annual Income (₹)
+                        </label>
+                        <input type="number" id="income" name="income" class="form-input" placeholder="e.g. 150000"
+                            min="0">
+                        <span class="form-hint">Leave blank if not applicable</span>
+                    </div>
+
+                    <!-- Gender -->
+                    <div class="form-group">
+                        <label for="gender" class="form-label required">
+                            <span class="label-icon">⚧</span> Gender
+                        </label>
+                        <select id="gender" name="gender" class="form-select" required>
+                            <option value="">Select gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other / Prefer not to say</option>
+                        </select>
+                    </div>
+
+                    <!-- State -->
+                    <div class="form-group">
+                        <label for="state" class="form-label required">
+                            <span class="label-icon">📍</span> State of Residence
+                        </label>
+                        <select id="state" name="state" class="form-select" required>
+                            <option value="">Select your state</option>
+                            {% for state in states %}
+                            <option value="{{ state }}">{{ state }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Category -->
+                    <div class="form-group">
+                        <label for="category" class="form-label">
+                            <span class="label-icon">🏷️</span> Social Category
+                        </label>
+                        <select id="category" name="category" class="form-select">
+                            <option value="">Select category</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Occupation -->
+                    <div class="form-group form-group-full">
+                        <label for="occupation" class="form-label">
+                            <span class="label-icon">💼</span> Occupation
+                        </label>
+                        <select id="occupation" name="occupation" class="form-select">
+                            <option value="">Select occupation</option>
+                            {% for occ in occupations %}
+                            <option value="{{ occ.lower().replace(' ', '_').replace('-', '_') }}">{{ occ }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="submitBtn">
+                        <span class="btn-icon">🔍</span>
+                        <span class="btn-text">Find My Benefits</span>
+                        <span class="btn-loader" style="display:none">⏳ Searching...</span>
+                    </button>
+                    <button type="reset" class="btn-secondary">Clear Form</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- How It Works -->
+        <div class="how-it-works">
+            <h3>How It Works</h3>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <strong>Enter Your Profile</strong>
+                        <p>Provide basic details like age, income, state, and category.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <strong>AI Matching</strong>
+                        <p>Our engine compares your profile against 12+ government schemes.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <strong>Get Results</strong>
+                        <p>See all eligible schemes with reasons and direct application links.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

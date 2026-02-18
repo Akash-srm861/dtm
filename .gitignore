@@ -1,0 +1,82 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Database
+*.db
+*.db-journal
+backups/
+
+# Logs
+logs/
+*.log
+
+# Environment variables
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+debug_*.py
+test_*.py
+debug_*.txt
+check_*.py
+analyze_*.py
+quick_*.py
+demo_*.py
+trace_*.py
+verify_*.py
+demonstrate_*.py
+fix_*.py
+
+# Deployment files (platform-specific)
+heroku-deploy.bat
+*.bat
+
+# Documentation drafts
+FILTERING_GUIDE.txt
+UI_ENHANCEMENT_SUMMARY.md
+URL-SOLUTIONS.md
+QUICKSTART.md

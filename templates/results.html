@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Your Eligible Benefits — BenefitsFinder{% endblock %}
+
+{% block content %}
+<section class="results-section">
+    <div class="results-container">
+
+        <!-- Results Header -->
+        <div class="results-header">
+            <div class="results-header-left">
+                <a href="{{ url_for('index') }}" class="back-link">← Back to Search</a>
+                <h1 class="results-title">
+                    {% if summary.total > 0 %}
+                    🎉 Found <span class="highlight">{{ summary.total }}</span> Eligible Schemes
+                    {% else %}
+                    😔 No Matching Schemes Found
+                    {% endif %}
+                </h1>
+                {% if user.name %}
+                <p class="results-subtitle">Results for <strong>{{ user.name }}</strong></p>
+                {% endif %}
+            </div>
+
+            <!-- User Profile Summary Card -->
+            <div class="profile-summary-card">
+                <h4>Your Profile</h4>
+                <div class="profile-tags">
+                    {% if user.age %}<span class="tag">Age: {{ user.age }}</span>{% endif %}
+                    {% if user.income %}<span class="tag">₹{{ "{:,.0f}".format(user.income|float) }}/yr</span>{% endif
+                    %}
+                    {% if user.gender %}<span class="tag">{{ user.gender|capitalize }}</span>{% endif %}
+                    {% if user.state %}<span class="tag">{{ user.state }}</span>{% endif %}
+                    {% if user.category %}<span class="tag">{{ user.category }}</span>{% endif %}
+                    {% if user.occupation %}<span class="tag">{{ user.occupation|replace('_', ' ')|title }}</span>{%
+                    endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if summary.total > 0 %}
+        <!-- Summary Stats Bar -->
+        <div class="summary-bar">
+            <div class="summary-stat">
+                <span class="summary-icon">✅</span>
+                <span class="summary-value" id="visibleCount">{{ summary.total }}</span>
+                <span class="summary-label">Schemes Shown</span>
+            </div>
+            <div class="summary-stat">
+                <span class="summary-icon">⭐</span>
+                <span class="summary-value">{{ summary.top_scheme[:30] }}{% if summary.top_scheme|length > 30 %}...{%
+                    endif %}</span>
+                <span class="summary-label">Top Match</span>
+            </div>
+            <div class="summary-stat">
+                <span class="summary-icon">📊</span>
+                <span class="summary-value">{{ "%.0f"|format(summary.avg_match_score / 6 * 100) }}%</span>
+                <span class="summary-label">Avg Match Score</span>
+            </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="filter-controls">
+            <div class="filter-group">
+                <label class="filter-label">🎯 Show:</label>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all" id="allFilter">
+                        <span class="filter-icon">📋</span>
+                        All Eligible Schemes
+                        <span class="filter-count">{{ summary.total }}</span>
+                    </button>
+                    {% if user.occupation %}
+                    <button class="filter-btn" data-filter="specific" id="specificFilter">
+                        <span class="filter-icon">⭐</span>
+                        {{ user.occupation|replace('_', ' ')|title }}-Specific Only
+                        <span class="filter-count" id="specificCount">...</span>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="filter-group">
+                <input type="text" id="schemeSearch" class="filter-search" placeholder="🔍 Search schemes...">
+            </div>
+        </div>
+
+        <!-- Scheme Cards -->
+        <div class="schemes-grid" id="schemesGrid">
+            {% for scheme in schemes %}
+            <div class="scheme-card" 
+                 data-score="{{ scheme.match_score }}"
+                 data-occupation="{{ scheme.rules.occupation|lower if scheme.rules.occupation else 'any' }}"
+                 data-state="{{ scheme.rules.state|lower if scheme.rules.state else 'any' }}"
+                 data-name="{{ scheme.scheme_name|lower }}">
+                <!-- Card Header -->
+                <div class="scheme-card-header">
+                    <div class="scheme-card-title-row">
+                        <h3 class="scheme-card-title">{{ scheme.scheme_name }}</h3>
+                        <div
+                            class="match-badge match-{{ 'high' if scheme.match_score >= 5 else ('medium' if scheme.match_score >= 3 else 'low') }}">
+                            {{ scheme.match_score }}/6 Match
+                        </div>
+                    </div>
+                    {% if scheme.scheme_description %}
+                    <p class="scheme-card-desc">{{ scheme.scheme_description[:150] }}{% if
+                        scheme.scheme_description|length > 150 %}...{% endif %}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Matched Criteria Pills -->
+                <div class="criteria-section">
+                    <span class="criteria-label">Matched Criteria:</span>
+                    <div class="criteria-pills">
+                        {% for field in scheme.matched_fields %}
+                        <span class="pill pill-match">✓ {{ field|replace('_', ' ')|title }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Eligibility Rules Summary -->
+                <div class="rules-grid">
+                    {% if scheme.rules.min_age or scheme.rules.max_age %}
+                    <div class="rule-item">
+                        <span class="rule-icon">🎂</span>
+                        <span class="rule-text">
+                            Age: {{ scheme.rules.min_age or '0' }}–{{ scheme.rules.max_age or 'any' }} yrs
+                        </span>
+                    </div>
+                    {% endif %}
+                    {% if scheme.rules.max_income %}
+                    <div class="rule-item">
+                        <span class="rule-icon">💰</span>
+                        <span class="rule-text">Income ≤ ₹{{ "{:,.0f}".format(scheme.rules.max_income) }}</span>
+                    </div>
+                    {% endif %}
+                    {% if scheme.rules.gender and scheme.rules.gender != 'any' %}
+                    <div class="rule-item">
+                        <span class="rule-icon">⚧</span>
+                        <span class="rule-text">{{ scheme.rules.gender|capitalize }}</span>
+                    </div>
+                    {% endif %}
+                    {% if scheme.rules.state and scheme.rules.state not in ('all', 'Central') %}
+                    <div class="rule-item">
+                        <span class="rule-icon">📍</span>
+                        <span class="rule-text">{{ scheme.rules.state }}</span>
+                    </div>
+                    {% endif %}
+                    {% if scheme.rules.category and scheme.rules.category != 'all' %}
+                    <div class="rule-item">
+                        <span class="rule-icon">🏷️</span>
+                        <span class="rule-text">{{ scheme.rules.category }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Explanation (collapsible) -->
+                <details class="explanation-details">
+                    <summary class="explanation-summary">📋 Why am I eligible?</summary>
+                    <div class="explanation-body">
+                        {{ scheme.explanation | replace('\n', '<br>') | safe }}
+                    </div>
+                </details>
+
+                <!-- Card Footer -->
+                <div class="scheme-card-footer">
+                    {% if scheme.scheme_deadline %}
+                    <span class="deadline-badge">
+                        ⏰ {{ scheme.scheme_deadline }}
+                    </span>
+                    {% endif %}
+                    {% if scheme.scheme_url and scheme.scheme_url != 'N/A' and scheme.scheme_url != '' and not scheme.scheme_url.startswith('/') %}
+                    <button onclick="openSchemeUrl('{{ scheme.scheme_url }}', '{{ scheme.scheme_name }}')" class="btn-apply" style="cursor: pointer; background: none; border: none; padding: 0; font: inherit; color: inherit; width: auto;">
+                        Apply Now →
+                    </button>
+                    {% else %}
+                    <button onclick="searchSchemeOnline('{{ scheme.scheme_name }}')" class="btn-apply" style="cursor: pointer; background: none; border: none; padding: 0; font: inherit; color: inherit; width: auto;">
+                        Search to Apply →
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <!-- No Results State -->
+        <div class="no-results">
+            <div class="no-results-icon">🔍</div>
+            <h2>No schemes matched your profile</h2>
+            <p>We use strict filtering to show you only the most relevant schemes. This means:</p>
+            <ul>
+                <li>If you selected an occupation, we only show schemes specifically for that occupation</li>
+                <li>Generic schemes for "any" occupation are excluded to give you targeted results</li>
+                {% if user.occupation %}
+                <li>Try searching without specifying occupation to see more general schemes</li>
+                {% endif %}
+                <li>Your income, age, state, or category may not match available schemes</li>
+                <li>Check back later - new schemes are added regularly</li>
+            </ul>
+            <a href="{{ url_for('index') }}" class="btn-primary">Modify Search</a>
+            <a href="{{ url_for('schemes_list') }}" class="btn-secondary">Browse All Schemes</a>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const userOccupation = "{{ user.occupation|lower if user.occupation else '' }}";
+    const schemesGrid = document.getElementById('schemesGrid');
+    const allCards = document.querySelectorAll('.scheme-card');
+    const visibleCountEl = document.getElementById('visibleCount');
+    const specificFilter = document.getElementById('specificFilter');
+    const specificCountEl = document.getElementById('specificCount');
+    const allFilter = document.getElementById('allFilter');
+    const searchInput = document.getElementById('schemeSearch');
+    
+    let currentFilter = 'all'; // Always start with showing all schemes
+    
+    // Count occupation-specific schemes
+    const specificSchemes = Array.from(allCards).filter(card => {
+        const occupation = card.dataset.occupation;
+        return occupation === userOccupation && occupation !== 'any';
+    });
+    
+    if (specificCountEl) {
+        specificCountEl.textContent = specificSchemes.length;
+    }
+    
+    function filterSchemes() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        let visibleCount = 0;
+        
+        allCards.forEach(card => {
+            const occupation = card.dataset.occupation;
+            const name = card.dataset.name;
+            const state = card.dataset.state;
+            
+            // Check occupation filter
+            let matchesOccupation = true;
+            if (currentFilter === 'specific' && userOccupation) {
+                matchesOccupation = occupation === userOccupation && occupation !== 'any';
+            }
+            // If currentFilter is 'all', matchesOccupation stays true (show all)
+            
+            // Check search filter
+            const matchesSearch = !searchTerm || name.includes(searchTerm);
+            
+            // Show/hide card
+            if (matchesOccupation && matchesSearch) {
+                card.classList.remove('hidden');
+                card.style.display = ''; // Make sure display is reset
+                visibleCount++;
+            } else {
+                card.classList.add('hidden');
+                card.style.display = 'none'; // Explicitly hide
+            }
+        });
+        
+        visibleCountEl.textContent = visibleCount;
+        
+        // Show message if no results
+        const existingNoResults = document.querySelector('.no-filter-results');
+        if (visibleCount === 0) {
+            if (!existingNoResults) {
+                const noResults = document.createElement('div');
+                noResults.className = 'no-filter-results';
+                noResults.style.cssText = 'grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--text-secondary);';
+                noResults.innerHTML = `
+                    <div style="font-size: 3rem; margin-bottom: 16px;">🔍</div>
+                    <h3 style="margin-bottom: 12px; color: var(--text-primary);">No schemes match your filters</h3>
+                    <p>Try adjusting your filters or search term</p>
+                `;
+                schemesGrid.appendChild(noResults);
+            }
+        } else {
+            if (existingNoResults) existingNoResults.remove();
+        }
+    }
+    
+    // Filter button click handlers
+    if (specificFilter) {
+        specificFilter.addEventListener('click', () => {
+            currentFilter = 'specific';
+            specificFilter.classList.add('active');
+            allFilter.classList.remove('active');
+            filterSchemes();
+        });
+    }
+    
+    if (allFilter) {
+        allFilter.addEventListener('click', () => {
+            currentFilter = 'all';
+            allFilter.classList.add('active');
+            if (specificFilter) specificFilter.classList.remove('active');
+            filterSchemes();
+        });
+    }
+    
+    // Search input handler
+    if (searchInput) {
+        searchInput.addEventListener('input', filterSchemes);
+    }
+    
+    // DON'T apply any filter on initial load - show all schemes by default
+    console.log(`Loaded ${allCards.length} schemes. Filter: ${currentFilter}`);
+});
+
+// Function to open scheme URL with validation
+function openSchemeUrl(url, schemeName) {
+    try {
+        // Validate URL
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+            // Invalid URL, search instead
+            searchSchemeOnline(schemeName);
+            return;
+        }
+        
+        const urlObj = new URL(url);
+        
+        // Open with fallback
+        const newWindow = window.open(url, '_blank', 'noopener,noreferrer');
+        
+        if (!newWindow) {
+            // Popup blocked
+            if (confirm('Popup blocked. Search for "' + schemeName + '" on MyScheme.gov.in instead?')) {
+                searchSchemeOnline(schemeName);
+            }
+        } else {
+            // Offer alternative after delay (in case link is broken)
+            setTimeout(() => {
+                if (confirm('Having trouble with the link? Search for "' + schemeName + '" on MyScheme.gov.in?')) {
+                    searchSchemeOnline(schemeName);
+                }
+            }, 3000);
+        }
+    } catch (e) {
+        // Invalid URL
+        alert('Link appears to be broken. Searching on MyScheme.gov.in instead.');
+        searchSchemeOnline(schemeName);
+    }
+}
+
+// Function to search for scheme on myScheme portal
+function searchSchemeOnline(schemeName) {
+    // Clean scheme name and open MyScheme portal
+    const cleanName = schemeName.replace(/[^\w\s]/g, '').trim();
+    const searchUrl = 'https://www.myscheme.gov.in/';
+    const newWindow = window.open(searchUrl, '_blank', 'noopener,noreferrer');
+    
+    if (!newWindow) {
+        alert('Please visit MyScheme.gov.in and search for: ' + cleanName);
+    } else {
+        // Show search instructions
+        setTimeout(() => {
+            alert('On MyScheme.gov.in, use the search box to find: ' + cleanName);
+        }, 1000);
+    }
+}
+</script>
+{% endblock %}
